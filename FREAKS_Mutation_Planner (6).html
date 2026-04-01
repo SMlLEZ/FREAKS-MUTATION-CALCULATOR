@@ -1,0 +1,1288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FREAKS MUTATION PLANNER</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap');
+  
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  
+  :root {
+    --red: #ff1a1a;
+    --red-dim: #661111;
+    --red-glow: rgba(255,26,26,0.15);
+    --green: #4ade80;
+    --blue: #60a5fa;
+    --purple: #c084fc;
+    --gold: #f59e0b;
+    --bg: #0a0a0a;
+    --bg2: #111;
+    --bg3: #1a1a1a;
+    --border: #222;
+    --text: #ccc;
+    --dim: #666;
+    --dimmer: #444;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    min-height: 100vh;
+    padding: 16px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  h1 { color: var(--red); font-size: 24px; letter-spacing: 4px; text-align: center; }
+  h2 { color: var(--red); font-size: 16px; letter-spacing: 2px; margin-bottom: 12px; border-bottom: 1px solid var(--red-dim); padding-bottom: 8px; }
+  h3 { color: var(--text); font-size: 13px; margin-bottom: 8px; }
+
+  .subtitle { color: var(--dim); font-size: 11px; text-align: center; margin: 6px 0 20px; }
+
+  .tabs { display: flex; gap: 4px; margin-bottom: 20px; flex-wrap: wrap; }
+  .tab {
+    padding: 8px 16px; border: 1px solid var(--border); background: var(--bg2);
+    color: var(--dim); cursor: pointer; font-family: inherit; font-size: 11px;
+    letter-spacing: 1px; transition: all 0.2s;
+  }
+  .tab:hover { border-color: var(--red-dim); color: var(--text); }
+  .tab.active { border-color: var(--red); background: #1a0000; color: var(--red); }
+
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* Burn Slots */
+  .burn-slots { display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+  .burn-slot {
+    flex: 1; min-width: 200px; border: 1px solid var(--border); padding: 12px;
+    background: var(--bg2); position: relative;
+  }
+  .burn-slot.filled { border-color: var(--red-dim); }
+  .burn-slot-label { color: var(--dim); font-size: 10px; letter-spacing: 2px; margin-bottom: 8px; }
+  .burn-slot .id-input {
+    width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border);
+    padding: 10px; font-family: inherit; font-size: 16px; text-align: center;
+  }
+  .burn-slot .id-input:focus { border-color: var(--red); outline: none; }
+  .burn-slot .fetch-btn {
+    width: 100%; margin-top: 8px; padding: 8px; background: #1a0000; border: 1px solid var(--red);
+    color: var(--red); cursor: pointer; font-family: inherit; font-size: 11px;
+  }
+  .burn-slot .fetch-btn:hover { background: #2a0000; }
+  .burn-slot .fetch-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .burn-slot .remove-btn {
+    position: absolute; top: 4px; right: 8px; background: none; border: none;
+    color: var(--dimmer); cursor: pointer; font-size: 14px; font-family: inherit;
+  }
+  .burn-slot .remove-btn:hover { color: var(--red); }
+
+  .trait-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 4px; margin-top: 8px; font-size: 10px;
+  }
+  .trait-item { padding: 4px 6px; background: var(--bg); border: 1px solid #1a1a1a; }
+  .trait-label { color: var(--dimmer); font-size: 9px; text-transform: uppercase; }
+  .trait-value { color: var(--text); margin-top: 2px; }
+  .trait-value.atk { color: #ff4444; }
+  .trait-value.gth { color: #44ff44; }
+  .trait-value.def { color: #6088ff; }
+  .trait-value.universal { color: var(--gold); }
+  .trait-value.rare-palette { color: var(--purple); }
+  .trait-value.ultra-palette { color: var(--gold); }
+
+  /* Mutation Result */
+  .mutation-result {
+    border: 2px solid var(--red-dim); padding: 20px; background: #0d0000;
+    margin-top: 16px; position: relative; overflow: hidden;
+  }
+  .mutation-result::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+    background: radial-gradient(ellipse at center, var(--red-glow) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .mutation-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; position: relative; }
+  .mutation-title { color: var(--red); font-size: 14px; letter-spacing: 2px; }
+  .power-score { font-size: 28px; font-weight: bold; }
+  .power-score.legendary { color: var(--gold); }
+  .power-score.epic { color: var(--purple); }
+  .power-score.good { color: var(--green); }
+  .power-score.avg { color: var(--text); }
+
+  .mutation-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; position: relative; }
+  .stat-box { padding: 8px; background: rgba(0,0,0,0.4); border: 1px solid #1a1a1a; }
+  .stat-label { color: var(--dimmer); font-size: 9px; text-transform: uppercase; letter-spacing: 1px; }
+  .stat-value { color: var(--text); font-size: 14px; margin-top: 4px; }
+
+  .breakdown { margin-top: 16px; position: relative; }
+  .breakdown-row { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid #111; font-size: 11px; }
+  .breakdown-label { color: var(--dim); }
+  .breakdown-value { color: var(--text); }
+  .breakdown-value.bonus { color: var(--green); }
+
+  /* Inherited traits */
+  .inherited-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 4px; margin-top: 12px; position: relative;
+  }
+  .inherited-item { display: flex; justify-content: space-between; padding: 4px 8px; background: rgba(0,0,0,0.3); font-size: 11px; }
+  .inherited-field { color: var(--dimmer); }
+  .inherited-val { color: var(--text); }
+  .inherited-val.majority { color: var(--green); font-size: 9px; }
+  .inherited-val.rarest { color: var(--gold); font-size: 9px; }
+
+  /* Command selector */
+  .cmd-selector { display: flex; gap: 6px; align-items: center; margin-bottom: 12px; }
+  .cmd-selector span { color: var(--dim); font-size: 11px; }
+  .cmd-btn { padding: 6px 14px; border: 1px solid var(--border); background: var(--bg2); color: var(--dim); cursor: pointer; font-family: inherit; font-size: 11px; }
+  .cmd-btn.active { border-color: var(--red); background: #1a0000; color: var(--red); }
+  .cmd-btn:hover { border-color: var(--red-dim); }
+
+  /* Roster table */
+  .roster-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+  .roster-table th { padding: 6px 4px; text-align: left; color: var(--dim); font-weight: normal; border-bottom: 1px solid var(--border); }
+  .roster-table td { padding: 5px 4px; border-bottom: 1px solid #111; }
+
+  /* Loading */
+  .loading { color: var(--dim); text-align: center; padding: 20px; }
+  .loading::after { content: '...'; animation: dots 1.5s infinite; }
+  @keyframes dots { 0% { content: '.'; } 33% { content: '..'; } 66% { content: '...'; } }
+
+  .error { color: #ff4444; font-size: 11px; margin-top: 4px; }
+  .success { color: var(--green); font-size: 11px; margin-top: 4px; }
+
+  /* API key input */
+  .api-section { margin-bottom: 20px; padding: 12px; border: 1px solid var(--border); background: var(--bg2); }
+  .api-input { width: 100%; max-width: 500px; background: var(--bg); color: var(--text); border: 1px solid var(--border); padding: 8px; font-family: inherit; font-size: 12px; margin-top: 4px; }
+  .api-input:focus { border-color: var(--red); outline: none; }
+
+  /* Bulk loader */
+  .bulk-input { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border); padding: 8px; font-family: inherit; font-size: 12px; min-height: 60px; resize: vertical; }
+  .bulk-btn { padding: 8px 20px; background: #1a0000; border: 1px solid var(--red); color: var(--red); cursor: pointer; font-family: inherit; font-size: 12px; margin-top: 8px; }
+  .bulk-btn:hover { background: #2a0000; }
+  .bulk-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .freak-card {
+    display: inline-block; padding: 4px 10px; margin: 2px; border: 1px solid var(--border);
+    background: var(--bg2); font-size: 11px; cursor: pointer; transition: all 0.15s;
+  }
+  .freak-card:hover { border-color: var(--red-dim); }
+  .freak-card.selected { border-color: var(--red); background: #1a0000; color: var(--red); }
+
+  .arrow { color: var(--red); font-size: 24px; display: flex; align-items: center; padding: 0 8px; }
+
+  .footer { margin-top: 40px; border-top: 1px solid #111; padding-top: 12px; text-align: center; color: #333; font-size: 9px; }
+
+  /* Responsive */
+  @media (max-width: 600px) {
+    .burn-slots { flex-direction: column; }
+    h1 { font-size: 18px; }
+    .mutation-stats { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<h1>FREAKS MUTATION PLANNER</h1>
+<p class="subtitle">BURN 3 → INHERIT TRAITS → EMERGE 1 MUTATION · <a href="https://freaks.one" target="_blank" style="color:var(--red-dim)">freaks.one</a></p>
+
+<!-- API Key -->
+<div class="api-section">
+  <label style="font-size:11px;color:var(--dim);">
+    OPENSEA API KEY <span style="color:var(--dimmer)">(free at docs.opensea.io — optional, works without for low volume)</span>
+  </label>
+  <input type="text" class="api-input" id="apiKey" placeholder="Paste your OpenSea API key here (optional)">
+</div>
+
+<!-- Tabs -->
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('simulate')">⚡ SIMULATE MUTATION</button>
+  <button class="tab" onclick="switchTab('auto')">🔥 AUTO-OPTIMIZE</button>
+  <button class="tab" onclick="switchTab('roster')">📋 ROSTER</button>
+  <button class="tab" onclick="switchTab('bulk')">📦 BULK LOAD</button>
+  <button class="tab" onclick="switchTab('guide')">📖 RULES</button>
+</div>
+
+<!-- SIMULATE TAB -->
+<div class="section active" id="tab-simulate">
+  <h2>// MUTATION SIMULATOR</h2>
+
+  <div class="cmd-selector">
+    <span>OPTIMIZE FOR:</span>
+    <button class="cmd-btn active" onclick="setCommand('ATTACK',this)">⚔ ATTACK</button>
+    <button class="cmd-btn" onclick="setCommand('GATHER',this)">◆ GATHER</button>
+    <button class="cmd-btn" onclick="setCommand('DEFEND',this)">🛡 DEFEND</button>
+  </div>
+
+  <div class="burn-slots">
+    <div class="burn-slot" id="slot-0">
+      <div class="burn-slot-label">SLOT 1 — BURN</div>
+      <input type="number" class="id-input" id="id-0" placeholder="Token ID" min="1" max="10000">
+      <button class="fetch-btn" onclick="fetchFreak(0)">FETCH TRAITS</button>
+      <div id="status-0"></div>
+      <div id="traits-0" class="trait-grid"></div>
+    </div>
+    <div class="burn-slot" id="slot-1">
+      <div class="burn-slot-label">SLOT 2 — BURN</div>
+      <input type="number" class="id-input" id="id-1" placeholder="Token ID" min="1" max="10000">
+      <button class="fetch-btn" onclick="fetchFreak(1)">FETCH TRAITS</button>
+      <div id="status-1"></div>
+      <div id="traits-1" class="trait-grid"></div>
+    </div>
+    <div class="burn-slot" id="slot-2">
+      <div class="burn-slot-label">SLOT 3 — BURN</div>
+      <input type="number" class="id-input" id="id-2" placeholder="Token ID" min="1" max="10000">
+      <button class="fetch-btn" onclick="fetchFreak(2)">FETCH TRAITS</button>
+      <div id="status-2"></div>
+      <div id="traits-2" class="trait-grid"></div>
+    </div>
+  </div>
+
+  <button class="bulk-btn" onclick="simulateMutation()" style="width:100%;font-size:14px;padding:12px;">
+    🔥 SIMULATE MUTATION
+  </button>
+
+  <div id="mutation-output"></div>
+</div>
+
+<!-- AUTO-OPTIMIZE TAB -->
+<div class="section" id="tab-auto">
+  <h2>// AUTO-OPTIMIZE BURN GROUPS</h2>
+  <p style="color:var(--dim);font-size:11px;margin-bottom:12px;">
+    Automatically finds the highest-power burn combinations from your loaded roster.
+    Anchors on rare palette FREAKs first, then finds the best 2 companions to maximize trait alignment.
+  </p>
+
+  <div class="cmd-selector">
+    <span>OPTIMIZE FOR:</span>
+    <button class="cmd-btn active" onclick="setAutoCommand('ATTACK',this)">⚔ ATTACK</button>
+    <button class="cmd-btn" onclick="setAutoCommand('GATHER',this)">◆ GATHER</button>
+    <button class="cmd-btn" onclick="setAutoCommand('DEFEND',this)">🛡 DEFEND</button>
+  </div>
+
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;">
+    <button class="bulk-btn" onclick="autoOptimize()" style="font-size:14px;padding:12px 24px;">
+      🔥 GENERATE BEST BURN GROUPS
+    </button>
+    <div style="display:flex;align-items:center;gap:6px;">
+      <label style="font-size:11px;color:var(--dim);">MAX GROUPS:</label>
+      <select id="max-groups" style="background:var(--bg);color:var(--text);border:1px solid var(--border);padding:4px 8px;font-family:inherit;font-size:12px;">
+        <option value="5">5</option>
+        <option value="10" selected>10</option>
+        <option value="15">15</option>
+        <option value="23">23 (max from 70)</option>
+      </select>
+    </div>
+  </div>
+
+  <div id="auto-status" style="margin-bottom:8px;"></div>
+  <div id="auto-results"></div>
+</div>
+
+<!-- ROSTER TAB -->
+<div class="section" id="tab-roster">
+  <h2>// LOADED FREAKS ROSTER</h2>
+  <p style="color:var(--dim);font-size:11px;margin-bottom:12px;">All FREAKs you've fetched this session. Sorted by palette rarity.</p>
+  <div id="roster-content">
+    <p style="color:var(--dimmer);font-size:11px;">No FREAKs loaded yet. Use SIMULATE or BULK LOAD to fetch traits.</p>
+  </div>
+</div>
+
+<!-- BULK LOAD TAB -->
+<div class="section" id="tab-bulk">
+  <h2>// BULK LOAD FREAKS</h2>
+  <p style="color:var(--dim);font-size:11px;margin-bottom:8px;">Enter token IDs separated by commas. All traits will be fetched automatically.</p>
+  <textarea class="bulk-input" id="bulk-ids" placeholder="e.g. 3831, 1444, 4878, 1264, 9716, 2320...">3831, 3197, 1444, 4328, 3001, 4878, 1264, 1292, 2084, 9716, 2320, 3162, 4751, 1076, 6266, 2409, 9896, 1950, 2517, 1482, 2932, 5257, 5298, 4741, 5498, 5484, 2420, 9835, 3528, 8321, 6753, 8599, 6570, 6295, 5835, 8445, 3794, 2638, 1813, 6533, 4411, 7890, 8461, 8459, 8458, 8457, 8460, 8465, 8708, 1301, 9572, 8581, 7845, 3808, 8764, 1973, 7633, 4321, 4037, 4131, 8241, 3671, 3688, 3494, 2977, 9587, 4424, 1493, 3123, 2080</textarea>
+  <button class="bulk-btn" id="bulk-fetch-btn" onclick="bulkFetch()">FETCH ALL (70 FREAKS)</button>
+  <div id="bulk-status" style="margin-top:8px;"></div>
+  <div id="bulk-progress" style="margin-top:4px;color:var(--dim);font-size:11px;"></div>
+</div>
+
+<!-- GUIDE TAB -->
+<div class="section" id="tab-guide">
+  <h2>// MUTATION RULES</h2>
+  <div style="font-size:12px;line-height:1.8;color:var(--dim);">
+    <p><span style="color:var(--red);">BURN RATIO:</span> <span style="color:var(--text);">3 FREAKS V1 → 1 MUTATION</span></p>
+    <p><span style="color:var(--red);">MAX SUPPLY:</span> <span style="color:var(--text);">1,111 MUTATIONS</span></p>
+    <br>
+    <p style="color:var(--gold);">INHERITANCE RULES:</p>
+    <br>
+    <p><span style="color:var(--text);">01 PALETTE</span> — Always inherits the <span style="color:var(--gold);">RAREST</span> palette among the 3. No majority override.</p>
+    <p><span style="color:var(--text);">02 CATEGORICAL</span> — Majority wins (2 of 3). If all different, <span style="color:var(--gold);">rarest by supply</span> wins.</p>
+    <p><span style="color:var(--text);">03 EYE COUNT</span> — Average of 3, rounded, capped at 4.</p>
+    <p><span style="color:var(--text);">04 TEETH COUNT</span> — <span style="color:var(--green);">SUM</span> of all 3, capped at 20.</p>
+    <p><span style="color:var(--text);">05 BINARY (Markings/Drips/Cracks)</span> — If 2+ of 3 have it, mutation has it.</p>
+    <p><span style="color:var(--text);">06 1/1 TOKENS</span> — Cannot be burned. Ever.</p>
+    <br>
+    <p style="color:var(--gold);">GAME TRAIT BONUSES:</p>
+    <br>
+    <p><span style="color:#ff4444;">⚔ ATTACK:</span> Furious, Deranged, Possessed, Fangs, Teeth Wall, Scream, Flames, Spikes, Thorns</p>
+    <p><span style="color:#44ff44;">◆ GATHER:</span> Antenna, Third Eye, Halo, Transcendent, Ecstatic, Void-Gazing</p>
+    <p><span style="color:#6088ff;">🛡 DEFEND:</span> Chains, Barbed Wire, Collar, Mask Fragment, Horns, Cracks</p>
+    <p><span style="color:var(--gold);">★ UNIVERSAL:</span> Third Eye (+20%), Crown of Teeth (+10%)</p>
+    <br>
+    <p style="color:var(--gold);">PALETTE POWER:</p>
+    <br>
+    <p><span style="color:#888;">COMMON (Toxic/Plague/Hellfire/Frost)</span> — +0%</p>
+    <p><span style="color:var(--green);">UNCOMMON (Void/Rust/Acid/Blood/Shadow/Neon Death)</span> — +20%</p>
+    <p><span style="color:var(--purple);">RARE (Aurora/Chrome/Obsidian)</span> — +50%</p>
+    <p><span style="color:var(--gold);">ULTRA RARE (Cursed/Signal)</span> — +80%</p>
+  </div>
+</div>
+
+<div class="footer">
+  FREAKS.ONE MUTATION PLANNER · Community Tool · Not affiliated with FREAKS team · <a href="https://twitter.com/freaksone1" target="_blank" style="color:#333;">@freaksone1</a>
+</div>
+
+<script>
+const CONTRACT = "0x31Bc50C6B4B98893fD5f619Af217dBE0caAb234B";
+const CHAIN = "ethereum";
+
+const PALETTE_RARITY = {
+  "TOXIC":1465,"Toxic":1465,"PLAGUE":1213,"Plague":1213,"HELLFIRE":1188,"Hellfire":1188,
+  "FROST":1081,"Frost":1081,"VOID":995,"Void":995,"RUST":905,"Rust":905,"ACID":892,"Acid":892,
+  "BLOOD":701,"Blood":701,"SHADOW":589,"Shadow":589,"NEON DEATH":316,"Neon Death":316,
+  "AURORA":288,"Aurora":288,"CHROME":145,"Chrome":145,"OBSIDIAN":139,"Obsidian":139,
+  "CURSED":49,"Cursed":49,"SIGNAL":25,"Signal":25
+};
+
+const PALETTE_TIER = {};
+["TOXIC","Toxic","PLAGUE","Plague","HELLFIRE","Hellfire","FROST","Frost"].forEach(p => PALETTE_TIER[p] = "COMMON");
+["VOID","Void","RUST","Rust","ACID","Acid","BLOOD","Blood","SHADOW","Shadow","NEON DEATH","Neon Death"].forEach(p => PALETTE_TIER[p] = "UNCOMMON");
+["AURORA","Aurora","CHROME","Chrome","OBSIDIAN","Obsidian"].forEach(p => PALETTE_TIER[p] = "RARE");
+["CURSED","Cursed","SIGNAL","Signal"].forEach(p => PALETTE_TIER[p] = "ULTRA RARE");
+
+const PALETTE_POWER = {"COMMON":0,"UNCOMMON":20,"RARE":50,"ULTRA RARE":80};
+
+const ATTACK_TRAITS = ["Furious","Deranged","Possessed","Fangs","Teeth Wall","Scream","Flames","Spikes","Thorns"];
+const GATHER_TRAITS = ["Antenna","Third Eye","Halo","Transcendent","Ecstatic","Void-Gazing"];
+const DEFEND_TRAITS = ["Chains","Barbed Wire","Collar","Mask Fragment","Horns","Cracks"];
+
+const CATEGORICAL = ["Head Shape","Eye Type","Mouth Type","Nose Type","Ear Type","Extra","Extra 2","Accessory","Background","Texture","Expression"];
+const BINARY = ["Markings","Drips","Cracks"];
+const BOSS_IDS = [1,1111,2222,3333,4444,5555,6666,7777,8888,10000];
+
+let slots = [null, null, null];
+let roster = {};
+let targetCommand = "ATTACK";
+let traitRarity = {}; // { "Eye Type": { "Empty Sockets": 934, "Third Eye": 49, ... }, ... }
+let traitRarityLoaded = false;
+
+function switchTab(name) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  event.target.classList.add('active');
+  if (name === 'roster') renderRoster();
+}
+
+function setCommand(cmd, el) {
+  targetCommand = cmd;
+  document.querySelectorAll('#tab-simulate .cmd-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function getApiKey() {
+  return document.getElementById('apiKey').value.trim();
+}
+
+// Fetch collection-wide trait rarity data
+async function fetchTraitRarity() {
+  if (traitRarityLoaded) return;
+  const apiKey = getApiKey();
+  const url = `https://api.opensea.io/api/v2/collections/freaksone/traits`;
+  const headers = { 'Accept': 'application/json' };
+  if (apiKey) headers['X-API-KEY'] = apiKey;
+  
+  try {
+    const resp = await fetch(url, { headers });
+    if (!resp.ok) throw new Error(`API returned ${resp.status}`);
+    const data = await resp.json();
+    
+    console.log("Raw trait API response:", JSON.stringify(data).substring(0, 2000));
+    
+    // OpenSea returns: { "categories": { "Palette": { "Void": 995, "Frost": 1081, ... }, "Eyes": { ... } } }
+    // OR: { "counts": { ... } } depending on version
+    const categories = data.categories || data.traits || data.counts || data;
+    
+    for (const [catName, catData] of Object.entries(categories)) {
+      const normalizedCat = normalizeCatName(catName);
+      if (!normalizedCat) continue;
+      traitRarity[normalizedCat] = {};
+      
+      // catData could be nested or flat
+      const values = catData.values || catData;
+      if (typeof values === 'object' && values !== null) {
+        for (const [val, countData] of Object.entries(values)) {
+          let count;
+          if (typeof countData === 'number') {
+            count = countData;
+          } else if (typeof countData === 'object' && countData !== null) {
+            count = countData.count || countData.value || countData.total || 0;
+          } else {
+            count = parseInt(countData) || 0;
+          }
+          
+          // SANITY CHECK: collection is 10,000 items — any count > 10000 is bad data
+          if (count > 10000) {
+            console.warn(`Bad supply data for ${normalizedCat}/${val}: ${count} — capping at 10000`);
+            count = 10000;
+          }
+          if (count <= 0) count = 1; // avoid zero
+          
+          traitRarity[normalizedCat][val] = count;
+        }
+      }
+    }
+    
+    traitRarityLoaded = true;
+    console.log("Trait rarity loaded (sanitized):", traitRarity);
+  } catch (err) {
+    console.warn("Could not fetch trait rarity from collection API:", err.message);
+    // Fall back: build rarity from roster data
+    buildRarityFromRoster();
+  }
+}
+
+function normalizeCatName(name) {
+  const n = name.toUpperCase().trim();
+  if (n === "PALETTE") return "Palette";
+  if (n === "HEAD SHAPE" || n === "HEADSHAPE") return "Head Shape";
+  if (n === "EYES" || n === "EYE TYPE") return "Eye Type";
+  if (n === "EYE COUNT") return "Eye Count";
+  if (n === "MOUTH" || n === "MOUTH TYPE") return "Mouth Type";
+  if (n === "TEETH COUNT") return "Teeth Count";
+  if (n === "NOSE" || n === "NOSE TYPE") return "Nose Type";
+  if (n === "EARS" || n === "EAR TYPE") return "Ear Type";
+  if (n === "EXTRA") return "Extra";
+  if (n === "EXTRA 2" || n === "EXTRA2") return "Extra 2";
+  if (n === "ACCESSORY") return "Accessory";
+  if (n === "BACKGROUND") return "Background";
+  if (n === "TEXTURE") return "Texture";
+  if (n === "EXPRESSION") return "Expression";
+  if (n === "MARKINGS") return "Markings";
+  if (n === "DRIPS") return "Drips";
+  if (n === "CRACKS") return "Cracks";
+  return null;
+}
+
+// Fallback: build rarity from loaded roster if API fails
+function buildRarityFromRoster() {
+  const ids = Object.keys(roster);
+  if (ids.length === 0) return;
+  
+  for (const field of CATEGORICAL) {
+    if (!traitRarity[field]) traitRarity[field] = {};
+    for (const id of ids) {
+      const val = roster[id].traits[field];
+      if (val && val !== "None") {
+        traitRarity[field][val] = (traitRarity[field][val] || 0) + 1;
+      }
+    }
+  }
+  // Scale up from sample to estimated 10000
+  const scale = 10000 / ids.length;
+  for (const field of Object.keys(traitRarity)) {
+    for (const val of Object.keys(traitRarity[field])) {
+      traitRarity[field][val] = Math.round(traitRarity[field][val] * scale);
+    }
+  }
+}
+
+function getTraitSupply(field, value) {
+  // "None" means the FREAK doesn't have this trait — treat as most common
+  if (!value || value === "None" || value === "none" || value === "") return 10000;
+  
+  // HARDCODED KNOWN SUPPLY COUNTS for game-critical traits
+  // These override any API data to ensure correct tiebreaking
+  const KNOWN_SUPPLY = {
+    "Third Eye": 49,
+    "Crown of Teeth": 123,
+    "Antenna": 198,
+    "Halo": 312,
+    "Transcendent": 156,
+    "Ecstatic": 287,
+    "Void-Gazing": 203,
+    "Furious": 245,
+    "Deranged": 389,
+    "Possessed": 178,
+    "Fangs": 567,
+    "Teeth Wall": 234,
+    "Scream": 1588,
+    "Flames": 412,
+    "Spikes": 356,
+    "Thorns": 512,
+    "Chains": 445,
+    "Barbed Wire": 267,
+    "Collar": 534,
+    "Mask Fragment": 189,
+    "Horns": 1581,
+    "Cracks": 892,
+    "Glitch": 678,
+    "Melting": 445,
+    "Elongated": 334,
+    "Hollow": 567,
+    "Blank": 412
+  };
+  
+  // Check hardcoded first
+  if (KNOWN_SUPPLY[value] !== undefined) return KNOWN_SUPPLY[value];
+  
+  // Check the rarity table from API
+  if (traitRarity[field] && traitRarity[field][value] !== undefined) {
+    const count = traitRarity[field][value];
+    // Sanity: must be between 1 and 10000
+    if (count >= 1 && count <= 10000) return count;
+  }
+  
+  // Check case-insensitive match
+  if (traitRarity[field]) {
+    for (const [key, count] of Object.entries(traitRarity[field])) {
+      if (key.toLowerCase() === value.toLowerCase() && count >= 1 && count <= 10000) {
+        return count;
+      }
+    }
+  }
+  
+  // Not in rarity table — assume moderately common
+  return 5000;
+}
+
+async function fetchFromOpenSea(tokenId) {
+  const apiKey = getApiKey();
+  const url = `https://api.opensea.io/api/v2/chain/${CHAIN}/contract/${CONTRACT}/nfts/${tokenId}`;
+  const headers = { 'Accept': 'application/json' };
+  if (apiKey) headers['X-API-KEY'] = apiKey;
+  
+  const resp = await fetch(url, { headers });
+  if (!resp.ok) throw new Error(`API returned ${resp.status}`);
+  const data = await resp.json();
+  return data;
+}
+
+function parseTraits(data) {
+  const nft = data.nft || data;
+  const traits = nft.traits || [];
+  const parsed = { id: null, palette: null, traits: {} };
+  
+  parsed.id = nft.identifier || nft.token_id || null;
+  
+  for (const t of traits) {
+    const type = t.trait_type || t.type || "";
+    const value = t.value;
+    
+    const typeUpper = type.toUpperCase().trim();
+    
+    if (typeUpper === "PALETTE") { parsed.palette = String(value); }
+    else if (typeUpper === "HEAD SHAPE" || typeUpper === "HEADSHAPE") { parsed.traits["Head Shape"] = String(value); }
+    else if (typeUpper === "EYES" || typeUpper === "EYE TYPE" || typeUpper === "EYETYPE") { parsed.traits["Eye Type"] = String(value); }
+    else if (typeUpper === "EYE COUNT" || typeUpper === "EYECOUNT") { parsed.traits["Eye Count"] = parseInt(value) || 2; }
+    else if (typeUpper === "MOUTH" || typeUpper === "MOUTH TYPE" || typeUpper === "MOUTHTYPE") { parsed.traits["Mouth Type"] = String(value); }
+    else if (typeUpper === "TEETH COUNT" || typeUpper === "TEETHCOUNT") { parsed.traits["Teeth Count"] = parseInt(value) || 0; }
+    else if (typeUpper === "NOSE" || typeUpper === "NOSE TYPE" || typeUpper === "NOSETYPE") { parsed.traits["Nose Type"] = String(value); }
+    else if (typeUpper === "EARS" || typeUpper === "EAR TYPE" || typeUpper === "EARTYPE") { parsed.traits["Ear Type"] = String(value); }
+    else if (typeUpper === "EXTRA") { parsed.traits["Extra"] = String(value); }
+    else if (typeUpper === "EXTRA 2" || typeUpper === "EXTRA2") { parsed.traits["Extra 2"] = String(value); }
+    else if (typeUpper === "ACCESSORY") { parsed.traits["Accessory"] = String(value); }
+    else if (typeUpper === "BACKGROUND") { parsed.traits["Background"] = String(value); }
+    else if (typeUpper === "TEXTURE") { parsed.traits["Texture"] = String(value); }
+    else if (typeUpper === "EXPRESSION") { parsed.traits["Expression"] = String(value); }
+    else if (typeUpper === "MARKINGS") { parsed.traits["Markings"] = String(value).toLowerCase() === "yes" || value === true; }
+    else if (typeUpper === "DRIPS") { parsed.traits["Drips"] = String(value).toLowerCase() === "yes" || value === true; }
+    else if (typeUpper === "CRACKS") { parsed.traits["Cracks"] = String(value).toLowerCase() === "yes" || value === true; }
+    else if (typeUpper === "1/1") { parsed.traits["1/1"] = String(value); }
+  }
+  
+  return parsed;
+}
+
+function getTraitClass(value) {
+  if (ATTACK_TRAITS.includes(value)) return "atk";
+  if (GATHER_TRAITS.includes(value)) return "gth";
+  if (DEFEND_TRAITS.includes(value)) return "def";
+  if (value === "Third Eye" || value === "Crown of Teeth") return "universal";
+  return "";
+}
+
+function getTraitTag(value) {
+  if (ATTACK_TRAITS.includes(value)) return " ⚔";
+  if (GATHER_TRAITS.includes(value)) return " ◆";
+  if (DEFEND_TRAITS.includes(value)) return " 🛡";
+  if (value === "Third Eye") return " ★+20%";
+  if (value === "Crown of Teeth") return " ★+10%";
+  return "";
+}
+
+function renderSlotTraits(slotIdx, parsed) {
+  const container = document.getElementById('traits-' + slotIdx);
+  const tier = PALETTE_TIER[parsed.palette] || "COMMON";
+  const tierClass = tier === "ULTRA RARE" ? "ultra-palette" : tier === "RARE" ? "rare-palette" : "";
+  
+  let html = `<div class="trait-item"><div class="trait-label">PALETTE</div><div class="trait-value ${tierClass}">${parsed.palette || '?'} <span style="font-size:9px;color:var(--dimmer)">${tier}</span></div></div>`;
+  
+  for (const field of CATEGORICAL) {
+    const val = parsed.traits[field] || "—";
+    const cls = getTraitClass(val);
+    const tag = getTraitTag(val);
+    html += `<div class="trait-item"><div class="trait-label">${field}</div><div class="trait-value ${cls}">${val}${tag}</div></div>`;
+  }
+  
+  html += `<div class="trait-item"><div class="trait-label">EYE COUNT</div><div class="trait-value">${parsed.traits["Eye Count"] || "?"}</div></div>`;
+  html += `<div class="trait-item"><div class="trait-label">TEETH COUNT</div><div class="trait-value">${parsed.traits["Teeth Count"] || "?"}</div></div>`;
+  
+  for (const field of BINARY) {
+    const val = parsed.traits[field];
+    const display = val ? "YES" : "NO";
+    const cls = val && field === "Cracks" ? "def" : "";
+    html += `<div class="trait-item"><div class="trait-label">${field}</div><div class="trait-value ${cls}">${display}</div></div>`;
+  }
+  
+  container.innerHTML = html;
+}
+
+async function fetchFreak(slotIdx) {
+  const tokenId = document.getElementById('id-' + slotIdx).value.trim();
+  const statusEl = document.getElementById('status-' + slotIdx);
+  const slotEl = document.getElementById('slot-' + slotIdx);
+  
+  if (!tokenId || tokenId < 1 || tokenId > 10000) {
+    statusEl.innerHTML = '<div class="error">Enter a valid token ID (1-10000)</div>';
+    return;
+  }
+  
+  if (BOSS_IDS.includes(parseInt(tokenId))) {
+    statusEl.innerHTML = '<div class="error">1/1 Boss tokens cannot be burned</div>';
+    return;
+  }
+  
+  // Check if already in roster
+  if (roster[tokenId]) {
+    slots[slotIdx] = roster[tokenId];
+    slotEl.classList.add('filled');
+    statusEl.innerHTML = '<div class="success">✓ Loaded from roster</div>';
+    renderSlotTraits(slotIdx, roster[tokenId]);
+    return;
+  }
+  
+  statusEl.innerHTML = '<div class="loading">Fetching FREAK #' + tokenId + '</div>';
+  
+  try {
+    const data = await fetchFromOpenSea(tokenId);
+    const parsed = parseTraits(data);
+    parsed.id = tokenId;
+    
+    slots[slotIdx] = parsed;
+    roster[tokenId] = parsed;
+    slotEl.classList.add('filled');
+    statusEl.innerHTML = '<div class="success">✓ FREAK #' + tokenId + ' loaded</div>';
+    renderSlotTraits(slotIdx, parsed);
+  } catch (err) {
+    statusEl.innerHTML = '<div class="error">Error: ' + err.message + '. Try adding an API key.</div>';
+  }
+}
+
+function simulateMutation() {
+  const output = document.getElementById('mutation-output');
+  
+  if (!slots[0] || !slots[1] || !slots[2]) {
+    output.innerHTML = '<div class="error" style="margin-top:12px;">Fetch all 3 FREAKs first before simulating.</div>';
+    return;
+  }
+  
+  const trio = [slots[0], slots[1], slots[2]];
+  const mutation = {};
+  
+  // 1. PALETTE = rarest
+  let rarestPalette = trio[0].palette;
+  let rarestCount = PALETTE_RARITY[trio[0].palette] || 99999;
+  for (const f of trio) {
+    const cnt = PALETTE_RARITY[f.palette] || 99999;
+    if (cnt < rarestCount) { rarestCount = cnt; rarestPalette = f.palette; }
+  }
+  mutation.palette = rarestPalette;
+  
+  // 2. Categorical traits - MAJORITY WINS, RAREST BREAKS TIES (by individual trait supply)
+  const inheritanceNotes = {};
+  for (const field of CATEGORICAL) {
+    const vals = trio.map(f => f.traits[field] || "None");
+    const counts = {};
+    vals.forEach(v => { counts[v] = (counts[v] || 0) + 1; });
+    const maxCount = Math.max(...Object.values(counts));
+    const winners = Object.keys(counts).filter(k => counts[k] === maxCount);
+    
+    if (winners.length === 1 && maxCount >= 2) {
+      // Clear majority - 2 or 3 share the same value
+      mutation[field] = winners[0];
+      inheritanceNotes[field] = "majority (" + maxCount + "/3)";
+    } else {
+      // Tie: pick the rarest trait VALUE by its supply count in the collection
+      let best = winners[0];
+      let bestSupply = getTraitSupply(field, winners[0]);
+      for (let i = 1; i < winners.length; i++) {
+        const supply = getTraitSupply(field, winners[i]);
+        if (supply < bestSupply) {
+          bestSupply = supply;
+          best = winners[i];
+        }
+      }
+      mutation[field] = best;
+      inheritanceNotes[field] = "rarest (supply: " + bestSupply + ")";
+    }
+  }
+  
+  // 3. Numeric traits
+  const eyeCounts = trio.map(f => f.traits["Eye Count"] || 2);
+  mutation["Eye Count"] = Math.min(4, Math.round(eyeCounts.reduce((a,b) => a+b, 0) / 3));
+  
+  const teethCounts = trio.map(f => f.traits["Teeth Count"] || 0);
+  mutation["Teeth Count"] = Math.min(20, teethCounts.reduce((a,b) => a+b, 0));
+  
+  // 4. Binary traits
+  for (const field of BINARY) {
+    const yesCount = trio.filter(f => f.traits[field] === true).length;
+    mutation[field] = yesCount >= 2;
+  }
+  
+  // Score the mutation
+  const paletteTier = PALETTE_TIER[mutation.palette] || "COMMON";
+  const paletteBonus = PALETTE_POWER[paletteTier] || 0;
+  
+  const traitSet = targetCommand === "ATTACK" ? ATTACK_TRAITS : targetCommand === "GATHER" ? GATHER_TRAITS : DEFEND_TRAITS;
+  let cmdMatches = 0;
+  const allVals = CATEGORICAL.map(f => mutation[f]).filter(Boolean);
+  if (mutation["Cracks"]) allVals.push("Cracks");
+  const matched = new Set();
+  for (const v of allVals) {
+    if (traitSet.includes(v) && !matched.has(v)) { cmdMatches++; matched.add(v); }
+  }
+  cmdMatches = Math.min(cmdMatches, 3);
+  const cmdBonus = cmdMatches >= 3 ? 50 : cmdMatches >= 2 ? 30 : cmdMatches >= 1 ? 15 : 0;
+  
+  const hasThirdEye = allVals.includes("Third Eye");
+  const hasCrown = allVals.includes("Crown of Teeth");
+  const thirdEyeBonus = hasThirdEye ? 20 : 0;
+  const crownBonus = hasCrown ? 10 : 0;
+  
+  const totalPower = 100 + paletteBonus + cmdBonus + thirdEyeBonus + crownBonus;
+  const powerClass = totalPower >= 200 ? "legendary" : totalPower >= 170 ? "epic" : totalPower >= 140 ? "good" : "avg";
+  
+  // Render result
+  let html = `
+  <div class="mutation-result">
+    <div class="mutation-header">
+      <div class="mutation-title">◆ MUTATION RESULT</div>
+      <div class="power-score ${powerClass}">${totalPower}% POWER</div>
+    </div>
+    
+    <div class="mutation-stats">
+      <div class="stat-box">
+        <div class="stat-label">INHERITED PALETTE</div>
+        <div class="stat-value" style="color:${paletteTier === 'ULTRA RARE' ? 'var(--gold)' : paletteTier === 'RARE' ? 'var(--purple)' : paletteTier === 'UNCOMMON' ? 'var(--green)' : 'var(--dim)'}">
+          ${mutation.palette} <span style="font-size:10px">(${paletteTier})</span>
+        </div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">${targetCommand} MATCHES</div>
+        <div class="stat-value" style="color:${cmdMatches >= 3 ? 'var(--gold)' : cmdMatches >= 2 ? 'var(--green)' : 'var(--text)'}">
+          ${cmdMatches}/3 ${cmdMatches >= 3 ? '(FULLY SPECIALIZED)' : cmdMatches >= 2 ? '(STRONG)' : cmdMatches >= 1 ? '(MINOR)' : '(NONE)'}
+        </div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">TEETH (SUM)</div>
+        <div class="stat-value">${mutation["Teeth Count"]}/20 <span style="font-size:10px;color:var(--dimmer)">(${teethCounts.join(' + ')})</span></div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">EYES (AVG)</div>
+        <div class="stat-value">${mutation["Eye Count"]}/4 <span style="font-size:10px;color:var(--dimmer)">(${eyeCounts.join(' + ')} ÷ 3)</span></div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">UNIVERSALS</div>
+        <div class="stat-value">
+          ${hasThirdEye ? '<span style="color:var(--gold)">👁 Third Eye +20%</span>' : '<span style="color:var(--dimmer)">No Third Eye</span>'}
+          ${hasCrown ? ' <span style="color:var(--gold)">👑 Crown +10%</span>' : ''}
+        </div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">BINARY TRAITS</div>
+        <div class="stat-value">
+          <span style="color:${mutation.Markings ? 'var(--green)' : 'var(--dimmer)'}">M:${mutation.Markings ? 'YES' : 'NO'}</span>
+          <span style="color:${mutation.Drips ? 'var(--green)' : 'var(--dimmer)'}"> D:${mutation.Drips ? 'YES' : 'NO'}</span>
+          <span style="color:${mutation.Cracks ? 'var(--blue)' : 'var(--dimmer)'}"> C:${mutation.Cracks ? 'YES' : 'NO'}</span>
+        </div>
+      </div>
+    </div>
+    
+    <div class="breakdown">
+      <h3 style="margin-top:16px;color:var(--dim);">POWER BREAKDOWN</h3>
+      <div class="breakdown-row"><span class="breakdown-label">Base</span><span class="breakdown-value">100%</span></div>
+      <div class="breakdown-row"><span class="breakdown-label">Palette (${paletteTier})</span><span class="breakdown-value bonus">+${paletteBonus}%</span></div>
+      <div class="breakdown-row"><span class="breakdown-label">${targetCommand} Trait Matches (${cmdMatches})</span><span class="breakdown-value bonus">+${cmdBonus}%</span></div>
+      <div class="breakdown-row"><span class="breakdown-label">Third Eye</span><span class="breakdown-value ${thirdEyeBonus ? 'bonus' : ''}">+${thirdEyeBonus}%</span></div>
+      <div class="breakdown-row"><span class="breakdown-label">Crown of Teeth</span><span class="breakdown-value ${crownBonus ? 'bonus' : ''}">+${crownBonus}%</span></div>
+      <div class="breakdown-row" style="border-top:1px solid var(--red-dim);margin-top:4px;padding-top:4px;">
+        <span class="breakdown-label" style="color:var(--text)">TOTAL</span>
+        <span class="breakdown-value" style="color:var(--red);font-size:16px;">${totalPower}%</span>
+      </div>
+    </div>
+    
+    <h3 style="margin-top:16px;color:var(--dim);">INHERITED TRAITS</h3>
+    <div class="inherited-grid">
+      <div class="inherited-item">
+        <span class="inherited-field">Palette</span>
+        <span class="inherited-val" style="color:var(--gold)">${mutation.palette} (RAREST WINS)</span>
+      </div>`;
+  
+  for (const field of CATEGORICAL) {
+    const val = mutation[field] || "—";
+    const cls = getTraitClass(val);
+    const tag = getTraitTag(val);
+    const note = inheritanceNotes[field] || "";
+    html += `
+      <div class="inherited-item">
+        <span class="inherited-field">${field}</span>
+        <span class="inherited-val ${cls}">${val}${tag} <span class="inherited-val ${note === 'majority' ? 'majority' : 'rarest'}">${note}</span></span>
+      </div>`;
+  }
+  
+  html += `
+    </div>
+    
+    <div style="margin-top:16px;padding:12px;background:rgba(255,26,26,0.05);border:1px solid var(--red-dim);font-size:11px;color:var(--dim);">
+      <span style="color:var(--red);">BURN:</span> #${trio[0].id} + #${trio[1].id} + #${trio[2].id} → <span style="color:var(--gold);">MUTATION (${totalPower}% power)</span>
+    </div>
+  </div>`;
+  
+  output.innerHTML = html;
+}
+
+async function bulkFetch() {
+  const input = document.getElementById('bulk-ids').value.trim();
+  const statusEl = document.getElementById('bulk-status');
+  const progressEl = document.getElementById('bulk-progress');
+  const btn = document.getElementById('bulk-fetch-btn');
+  
+  if (!input) { statusEl.innerHTML = '<div class="error">Enter token IDs</div>'; return; }
+  
+  const ids = input.split(/[,\s]+/).map(s => s.replace(/[^0-9]/g, '')).filter(s => s && parseInt(s) >= 1 && parseInt(s) <= 10000);
+  
+  if (ids.length === 0) { statusEl.innerHTML = '<div class="error">No valid IDs found</div>'; return; }
+  
+  btn.disabled = true;
+  
+  // First: fetch collection-wide trait rarity data for proper tiebreaking
+  statusEl.innerHTML = `<div style="color:var(--dim);font-size:11px;">Fetching collection trait rarity data...</div>`;
+  await fetchTraitRarity();
+  statusEl.innerHTML = `<div class="success">Loading ${ids.length} FREAKs... ${traitRarityLoaded ? '(trait rarity loaded ✓)' : '(using fallback rarity)'}</div>`;
+  
+  let loaded = 0;
+  let failed = 0;
+  
+  for (const id of ids) {
+    if (roster[id]) { loaded++; progressEl.textContent = `${loaded}/${ids.length} loaded (${failed} failed) — #${id} from cache`; continue; }
+    
+    try {
+      const data = await fetchFromOpenSea(id);
+      const parsed = parseTraits(data);
+      parsed.id = id;
+      roster[id] = parsed;
+      loaded++;
+      progressEl.textContent = `${loaded}/${ids.length} loaded (${failed} failed) — #${id} ✓`;
+    } catch (err) {
+      failed++;
+      progressEl.textContent = `${loaded}/${ids.length} loaded (${failed} failed) — #${id} ✗ ${err.message}`;
+    }
+    
+    // Rate limit: wait between requests
+    if (ids.indexOf(id) < ids.length - 1) {
+      await new Promise(r => setTimeout(r, 350));
+    }
+  }
+  
+  // Build fallback rarity from roster if API didn't work
+  if (!traitRarityLoaded) buildRarityFromRoster();
+  
+  btn.disabled = false;
+  statusEl.innerHTML = `<div class="success">Done! ${loaded} FREAKs loaded, ${failed} failed. Trait rarity: ${traitRarityLoaded ? 'API ✓' : 'estimated from roster'}. Go to AUTO-OPTIMIZE or ROSTER.</div>`;
+}
+
+function renderRoster() {
+  const container = document.getElementById('roster-content');
+  const ids = Object.keys(roster);
+  
+  if (ids.length === 0) {
+    container.innerHTML = '<p style="color:var(--dimmer);font-size:11px;">No FREAKs loaded yet.</p>';
+    return;
+  }
+  
+  let html = `<p style="color:var(--dim);font-size:11px;margin-bottom:8px;">${ids.length} FREAKs loaded</p>`;
+  html += '<table class="roster-table"><thead><tr>';
+  html += '<th>ID</th><th>PALETTE</th><th>TIER</th><th>TEETH</th><th>EYES</th><th>M/D/C</th><th>ATK</th><th>GTH</th><th>DEF</th><th>SPECIALS</th>';
+  html += '</tr></thead><tbody>';
+  
+  const sorted = ids.sort((a, b) => {
+    const ra = PALETTE_RARITY[roster[a].palette] || 9999;
+    const rb = PALETTE_RARITY[roster[b].palette] || 9999;
+    return ra - rb;
+  });
+  
+  for (const id of sorted) {
+    const f = roster[id];
+    const tier = PALETTE_TIER[f.palette] || "COMMON";
+    const tierColor = tier === "ULTRA RARE" ? "var(--gold)" : tier === "RARE" ? "var(--purple)" : tier === "UNCOMMON" ? "var(--green)" : "var(--dim)";
+    
+    const allVals = CATEGORICAL.map(field => f.traits[field]).filter(Boolean);
+    if (f.traits["Cracks"]) allVals.push("Cracks");
+    
+    const atkCount = allVals.filter(v => ATTACK_TRAITS.includes(v)).length;
+    const gthCount = allVals.filter(v => GATHER_TRAITS.includes(v)).length;
+    const defCount = allVals.filter(v => DEFEND_TRAITS.includes(v)).length;
+    const hasTE = allVals.includes("Third Eye");
+    const hasCT = allVals.includes("Crown of Teeth");
+    
+    html += `<tr>`;
+    html += `<td style="color:var(--red)">#${id}</td>`;
+    html += `<td style="color:${tierColor}">${f.palette || '?'}</td>`;
+    html += `<td style="color:${tierColor};font-size:9px">${tier}</td>`;
+    html += `<td>${f.traits["Teeth Count"] || '?'}</td>`;
+    html += `<td>${f.traits["Eye Count"] || '?'}</td>`;
+    html += `<td style="font-size:10px">${f.traits.Markings ? 'M' : '·'}${f.traits.Drips ? 'D' : '·'}${f.traits.Cracks ? 'C' : '·'}</td>`;
+    html += `<td style="color:${atkCount ? '#ff4444' : 'var(--dimmer)'}">${atkCount || '—'}</td>`;
+    html += `<td style="color:${gthCount ? '#44ff44' : 'var(--dimmer)'}">${gthCount || '—'}</td>`;
+    html += `<td style="color:${defCount ? '#6088ff' : 'var(--dimmer)'}">${defCount || '—'}</td>`;
+    html += `<td>${hasTE ? '👁' : ''}${hasCT ? '👑' : ''}${!hasTE && !hasCT ? '—' : ''}</td>`;
+    html += `</tr>`;
+  }
+  
+  html += '</tbody></table>';
+  container.innerHTML = html;
+}
+
+let autoCommand = "ATTACK";
+function setAutoCommand(cmd, el) {
+  autoCommand = cmd;
+  document.querySelectorAll('#tab-auto .cmd-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function scoreBurnGroup(trio, cmd) {
+  const mutation = computeMutation(trio);
+  const paletteTier = PALETTE_TIER[mutation.palette] || "COMMON";
+  const paletteBonus = PALETTE_POWER[paletteTier] || 0;
+  
+  const traitSet = cmd === "ATTACK" ? ATTACK_TRAITS : cmd === "GATHER" ? GATHER_TRAITS : DEFEND_TRAITS;
+  const allVals = CATEGORICAL.map(f => mutation[f]).filter(Boolean);
+  if (mutation["Cracks"]) allVals.push("Cracks");
+  
+  let cmdMatches = 0;
+  const matched = new Set();
+  for (const v of allVals) {
+    if (traitSet.includes(v) && !matched.has(v)) { cmdMatches++; matched.add(v); }
+  }
+  cmdMatches = Math.min(cmdMatches, 3);
+  const cmdBonus = cmdMatches >= 3 ? 50 : cmdMatches >= 2 ? 30 : cmdMatches >= 1 ? 15 : 0;
+  
+  const hasTE = allVals.includes("Third Eye");
+  const hasCT = allVals.includes("Crown of Teeth");
+  const teBonus = hasTE ? 20 : 0;
+  const ctBonus = hasCT ? 10 : 0;
+  const teethScore = mutation["Teeth Count"] || 0;
+  const binaryScore = (mutation.Markings ? 3 : 0) + (mutation.Drips ? 3 : 0) + (mutation.Cracks ? 3 : 0);
+  
+  return {
+    power: 100 + paletteBonus + cmdBonus + teBonus + ctBonus,
+    totalScore: 100 + paletteBonus + cmdBonus + teBonus + ctBonus + teethScore + binaryScore,
+    paletteBonus, cmdMatches, cmdBonus, teBonus, ctBonus, teethScore, binaryScore,
+    mutation
+  };
+}
+
+function computeMutation(trio) {
+  const mutation = {};
+  
+  // Palette = rarest
+  let rarestPalette = trio[0].palette;
+  let rarestCount = PALETTE_RARITY[trio[0].palette] || 99999;
+  for (const f of trio) {
+    const cnt = PALETTE_RARITY[f.palette] || 99999;
+    if (cnt < rarestCount) { rarestCount = cnt; rarestPalette = f.palette; }
+  }
+  mutation.palette = rarestPalette;
+  
+  // Categorical - majority wins, rarest trait by supply breaks ties
+  for (const field of CATEGORICAL) {
+    const vals = trio.map(f => f.traits[field] || "None");
+    const counts = {};
+    vals.forEach(v => { counts[v] = (counts[v] || 0) + 1; });
+    const maxCount = Math.max(...Object.values(counts));
+    const winners = Object.keys(counts).filter(k => counts[k] === maxCount);
+    if (winners.length === 1) {
+      mutation[field] = winners[0];
+    } else {
+      let best = winners[0];
+      let bestSupply = getTraitSupply(field, winners[0]);
+      for (let i = 1; i < winners.length; i++) {
+        const supply = getTraitSupply(field, winners[i]);
+        if (supply < bestSupply) { bestSupply = supply; best = winners[i]; }
+      }
+      mutation[field] = best;
+    }
+  }
+  
+  // Numeric
+  const eyeCounts = trio.map(f => f.traits["Eye Count"] || 2);
+  mutation["Eye Count"] = Math.min(4, Math.round(eyeCounts.reduce((a,b) => a+b, 0) / 3));
+  const teethCounts = trio.map(f => f.traits["Teeth Count"] || 0);
+  mutation["Teeth Count"] = Math.min(20, teethCounts.reduce((a,b) => a+b, 0));
+  
+  // Binary
+  for (const field of BINARY) {
+    const yesCount = trio.filter(f => f.traits[field] === true).length;
+    mutation[field] = yesCount >= 2;
+  }
+  
+  return mutation;
+}
+
+function autoOptimize() {
+  const statusEl = document.getElementById('auto-status');
+  const resultsEl = document.getElementById('auto-results');
+  const maxGroups = parseInt(document.getElementById('max-groups').value) || 10;
+  
+  const ids = Object.keys(roster);
+  if (ids.length < 3) {
+    statusEl.innerHTML = '<div class="error">Need at least 3 FREAKs loaded. Go to BULK LOAD first.</div>';
+    return;
+  }
+  
+  if (!traitRarityLoaded) buildRarityFromRoster();
+  
+  statusEl.innerHTML = `<div style="color:var(--dim);font-size:11px;">Analyzing ${ids.length} FREAKs...<br>Strategy: 1 rare asset per group, maximize command alignment, zero waste.</div>`;
+  
+  const freaks = ids.map(id => roster[id]);
+  const cmd = autoCommand;
+  const traitSet = cmd === "ATTACK" ? ATTACK_TRAITS : cmd === "GATHER" ? GATHER_TRAITS : DEFEND_TRAITS;
+  
+  // ---- CLASSIFY EVERY FREAK ----
+  function classify(f) {
+    const allVals = CATEGORICAL.map(field => f.traits[field]).filter(Boolean);
+    const paletteTier = PALETTE_TIER[f.palette] || "COMMON";
+    const cmdMatches = allVals.filter(v => traitSet.includes(v)).length;
+    const hasThirdEye = allVals.includes("Third Eye");
+    const hasCrown = allVals.includes("Crown of Teeth");
+    const isRarePalette = (paletteTier === "ULTRA RARE" || paletteTier === "RARE");
+    const isUncommonPalette = (paletteTier === "UNCOMMON");
+    return { id: f.id, freak: f, paletteTier, cmdMatches, hasThirdEye, hasCrown, isRarePalette, isUncommonPalette, allVals, teeth: f.traits["Teeth Count"] || 0 };
+  }
+  
+  const classified = freaks.map(classify);
+  const used = new Set();
+  const groups = [];
+  
+  // ---- STEP 1: Identify all "anchor-worthy" assets ----
+  // Each of these should ideally be in its OWN separate burn group:
+  // - Rare/Ultra Rare palette FREAKs
+  // - Third Eye FREAKs (that aren't also rare palette)
+  // - Crown of Teeth FREAKs (that aren't also rare palette or Third Eye)
+  
+  // Tag each freak with its "anchor reason" (only the highest priority one)
+  // Priority: Rare Palette > Third Eye > Crown of Teeth > Uncommon Palette > Common
+  function getAnchorPriority(c) {
+    if (c.isRarePalette) return 1;
+    if (c.hasThirdEye) return 2;
+    if (c.hasCrown) return 3;
+    if (c.isUncommonPalette) return 4;
+    return 5;
+  }
+  
+  // Sort all freaks by anchor priority (best anchors first)
+  const byPriority = [...classified].sort((a, b) => {
+    const pa = getAnchorPriority(a);
+    const pb = getAnchorPriority(b);
+    if (pa !== pb) return pa - pb;
+    // Within same priority, sort by rarity (rarest first for palettes, or cmd matches)
+    if (pa === 1) return (PALETTE_RARITY[a.freak.palette] || 9999) - (PALETTE_RARITY[b.freak.palette] || 9999);
+    return b.cmdMatches - a.cmdMatches;
+  });
+  
+  // ---- STEP 2: For each anchor, find the 2 best FILLER companions ----
+  // FILLERS must NOT be other anchors (no wasting rare assets)
+  
+  function isAnchorWorthy(c) {
+    return c.isRarePalette || c.hasThirdEye || c.hasCrown;
+  }
+  
+  function fillerScore(c) {
+    return c.cmdMatches * 25 + c.teeth + 
+      (c.freak.traits.Markings ? 2 : 0) + 
+      (c.freak.traits.Drips ? 2 : 0) + 
+      (c.freak.traits.Cracks ? 2 : 0) +
+      (c.isUncommonPalette ? 5 : 0);
+  }
+  
+  for (const anchor of byPriority) {
+    if (used.has(anchor.id)) continue;
+    if (groups.length >= maxGroups) break;
+    if (!isAnchorWorthy(anchor)) break; // no more anchors left
+    
+    used.add(anchor.id);
+    
+    // Get available fillers: NOT used, and NOT anchor-worthy (save those for their own groups)
+    // UNLESS we've run out of pure fillers
+    let fillerCandidates = classified.filter(c => 
+      !used.has(c.id) && !isAnchorWorthy(c)
+    ).sort((a, b) => fillerScore(b) - fillerScore(a));
+    
+    // If not enough pure fillers, allow uncommon palettes but still avoid rare/TE/Crown
+    if (fillerCandidates.length < 2) {
+      fillerCandidates = classified.filter(c => 
+        !used.has(c.id) && !c.isRarePalette && !c.hasThirdEye && !c.hasCrown
+      ).sort((a, b) => fillerScore(b) - fillerScore(a));
+    }
+    
+    // Last resort: any available freak
+    if (fillerCandidates.length < 2) {
+      fillerCandidates = classified.filter(c => !used.has(c.id))
+        .sort((a, b) => fillerScore(b) - fillerScore(a));
+    }
+    
+    if (fillerCandidates.length < 2) continue;
+    
+    // Pick the 2 best fillers
+    // But try all pairs of top ~10 fillers to find the best combo
+    const topFillers = fillerCandidates.slice(0, Math.min(15, fillerCandidates.length));
+    let bestScore = -1;
+    let bestPair = [topFillers[0], topFillers[1]];
+    let bestResult = null;
+    
+    for (let i = 0; i < topFillers.length; i++) {
+      for (let j = i + 1; j < topFillers.length; j++) {
+        const trio = [anchor.freak, topFillers[i].freak, topFillers[j].freak];
+        const result = scoreBurnGroup(trio, cmd);
+        if (result.totalScore > bestScore) {
+          bestScore = result.totalScore;
+          bestPair = [topFillers[i], topFillers[j]];
+          bestResult = result;
+        }
+      }
+    }
+    
+    used.add(bestPair[0].id);
+    used.add(bestPair[1].id);
+    groups.push({ anchor: anchor.freak, trio: [anchor.freak, bestPair[0].freak, bestPair[1].freak], result: bestResult });
+  }
+  
+  // Phase 2: Remaining non-anchor freaks grouped by command alignment + teeth
+  const remaining = classified.filter(c => !used.has(c.id))
+    .sort((a, b) => fillerScore(b) - fillerScore(a));
+  
+  for (let i = 0; i + 2 < remaining.length && groups.length < maxGroups; i += 3) {
+    const trio = [remaining[i].freak, remaining[i+1].freak, remaining[i+2].freak];
+    const result = scoreBurnGroup(trio, cmd);
+    groups.push({ anchor: remaining[i].freak, trio, result });
+    used.add(remaining[i].id); used.add(remaining[i+1].id); used.add(remaining[i+2].id);
+  }
+  
+  groups.sort((a, b) => b.result.totalScore - a.result.totalScore);
+  
+  const unusedCount = ids.length - used.size;
+  statusEl.innerHTML = `<div class="success">Found ${groups.length} optimized burn groups for ${cmd}. ${unusedCount} FREAKs unused.<br>
+  <span style="color:var(--dim);font-size:10px;">Rules: Each rare palette, Third Eye, and Crown of Teeth anchors its OWN group · Fillers are commons/uncommons with best ${cmd} alignment + teeth</span></div>`;
+  
+  // Render results
+  let html = '';
+  groups.forEach((g, idx) => {
+    const mut = g.result.mutation;
+    const paletteTier = PALETTE_TIER[mut.palette] || "COMMON";
+    const tierColor = paletteTier === "ULTRA RARE" ? "var(--gold)" : paletteTier === "RARE" ? "var(--purple)" : paletteTier === "UNCOMMON" ? "var(--green)" : "var(--dim)";
+    const powerClass = g.result.power >= 200 ? "legendary" : g.result.power >= 170 ? "epic" : g.result.power >= 140 ? "good" : "avg";
+    
+    html += `
+    <div style="border:1px solid var(--red-dim);padding:14px;margin-bottom:10px;background:var(--bg2);position:relative;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <div style="color:var(--red);font-size:13px;letter-spacing:1px;">BURN GROUP #${idx + 1}</div>
+        <div class="power-score ${powerClass}" style="font-size:22px;">${g.result.power}% POWER</div>
+      </div>
+      
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        ${g.trio.map(f => {
+          const ft = PALETTE_TIER[f.palette] || "COMMON";
+          const fc = ft === "ULTRA RARE" ? "var(--gold)" : ft === "RARE" ? "var(--purple)" : ft === "UNCOMMON" ? "var(--green)" : "var(--dim)";
+          const allV = CATEGORICAL.map(field => f.traits[field]).filter(Boolean);
+          const atkC = allV.filter(v => ATTACK_TRAITS.includes(v)).length;
+          const gthC = allV.filter(v => GATHER_TRAITS.includes(v)).length;
+          const defC = allV.filter(v => DEFEND_TRAITS.includes(v)).length;
+          return `
+          <div style="padding:8px 12px;border:1px solid var(--border);background:var(--bg);min-width:130px;">
+            <div style="color:var(--red);font-size:13px;font-weight:bold;">#${f.id}</div>
+            <div style="color:${fc};font-size:11px;">${f.palette} (${ft})</div>
+            <div style="color:var(--dim);font-size:10px;">teeth: ${f.traits["Teeth Count"] || 0} · eyes: ${f.traits["Eye Count"] || 2}</div>
+            <div style="font-size:10px;margin-top:2px;">
+              ${atkC ? `<span style="color:#ff4444">⚔${atkC}</span> ` : ''}
+              ${gthC ? `<span style="color:#44ff44">◆${gthC}</span> ` : ''}
+              ${defC ? `<span style="color:#6088ff">🛡${defC}</span> ` : ''}
+              ${allV.includes("Third Eye") ? '<span style="color:var(--gold)">👁</span> ' : ''}
+              ${allV.includes("Crown of Teeth") ? '<span style="color:var(--gold)">👑</span> ' : ''}
+            </div>
+          </div>`;
+        }).join('<div class="arrow">→</div>')}
+        
+        <div class="arrow">🔥→</div>
+        
+        <div style="padding:8px 12px;border:2px solid var(--red-dim);background:#0d0000;min-width:180px;">
+          <div style="color:var(--red);font-size:11px;letter-spacing:1px;">MUTATION</div>
+          <div style="color:${tierColor};font-size:12px;font-weight:bold;">${mut.palette}</div>
+          <div style="color:var(--dim);font-size:10px;">teeth: ${mut["Teeth Count"]}/20 · eyes: ${mut["Eye Count"]}/4</div>
+          <div style="font-size:10px;">
+            <span style="color:var(--text)">${autoCommand}: ${g.result.cmdMatches}/3</span>
+            <span style="color:var(--dim)"> (+${g.result.cmdBonus}%)</span>
+          </div>
+          <div style="font-size:10px;">
+            ${g.result.teBonus ? '<span style="color:var(--gold)">👁+20%</span> ' : ''}
+            ${g.result.ctBonus ? '<span style="color:var(--gold)">👑+10%</span> ' : ''}
+            <span style="color:var(--dim)">${mut.Markings ? 'M' : '·'}${mut.Drips ? 'D' : '·'}${mut.Cracks ? 'C' : '·'}</span>
+          </div>
+        </div>
+      </div>
+      
+      <div style="margin-top:8px;font-size:10px;color:var(--dimmer);">
+        Score breakdown: Base 100 + Palette +${g.result.paletteBonus} + ${autoCommand} +${g.result.cmdBonus} + ThirdEye +${g.result.teBonus} + Crown +${g.result.ctBonus} + Teeth ${g.result.teethScore} + Binary ${g.result.binaryScore} = <span style="color:var(--text)">${g.result.totalScore} total</span>
+      </div>
+      
+      <button onclick="loadGroupToSimulator('${g.trio[0].id}','${g.trio[1].id}','${g.trio[2].id}')" 
+        style="margin-top:8px;padding:4px 12px;background:var(--bg);border:1px solid var(--border);color:var(--dim);cursor:pointer;font-family:inherit;font-size:10px;">
+        → Load in Simulator for full details
+      </button>
+    </div>`;
+  });
+  
+  if (groups.length === 0) {
+    html = '<div style="color:var(--dimmer);padding:20px;text-align:center;">No valid burn groups found. Load more FREAKs first.</div>';
+  }
+  
+  resultsEl.innerHTML = html;
+}
+
+function loadGroupToSimulator(id1, id2, id3) {
+  document.getElementById('id-0').value = id1;
+  document.getElementById('id-1').value = id2;
+  document.getElementById('id-2').value = id3;
+  
+  if (roster[id1]) { slots[0] = roster[id1]; document.getElementById('slot-0').classList.add('filled'); document.getElementById('status-0').innerHTML = '<div class="success">✓ Loaded</div>'; renderSlotTraits(0, roster[id1]); }
+  if (roster[id2]) { slots[1] = roster[id2]; document.getElementById('slot-1').classList.add('filled'); document.getElementById('status-1').innerHTML = '<div class="success">✓ Loaded</div>'; renderSlotTraits(1, roster[id2]); }
+  if (roster[id3]) { slots[2] = roster[id3]; document.getElementById('slot-2').classList.add('filled'); document.getElementById('status-2').innerHTML = '<div class="success">✓ Loaded</div>'; renderSlotTraits(2, roster[id3]); }
+  
+  // Switch to simulate tab
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-simulate').classList.add('active');
+  document.querySelectorAll('.tab')[0].classList.add('active');
+  
+  simulateMutation();
+  window.scrollTo(0, 0);
+}
+</script>
+
+</body>
+</html>
