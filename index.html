@@ -392,58 +392,64 @@ function getApiKey() {
 async function fetchTraitRarity() {
   if (traitRarityLoaded) return;
   const apiKey = getApiKey();
-  const url = `https://api.opensea.io/api/v2/collections/freaksone/traits`;
   const headers = { 'Accept': 'application/json' };
   if (apiKey) headers['X-API-KEY'] = apiKey;
   
-  try {
-    const resp = await fetch(url, { headers });
-    if (!resp.ok) throw new Error(`API returned ${resp.status}`);
-    const data = await resp.json();
-    
-    console.log("Raw trait API response:", JSON.stringify(data).substring(0, 2000));
-    
-    // OpenSea returns: { "categories": { "Palette": { "Void": 995, "Frost": 1081, ... }, "Eyes": { ... } } }
-    // OR: { "counts": { ... } } depending on version
-    const categories = data.categories || data.traits || data.counts || data;
-    
-    for (const [catName, catData] of Object.entries(categories)) {
-      const normalizedCat = normalizeCatName(catName);
-      if (!normalizedCat) continue;
-      traitRarity[normalizedCat] = {};
+  // Try multiple endpoint formats
+  const urls = [
+    `https://api.opensea.io/api/v2/collections/freaksone/traits`,
+    `https://api.opensea.io/api/v2/traits/freaksone`,
+    `https://api.opensea.io/api/v2/collections/freaksone`
+  ];
+  
+  for (const url of urls) {
+    try {
+      const resp = await fetch(url, { headers });
+      if (!resp.ok) { console.warn(`Trait API ${url} returned ${resp.status}`); continue; }
+      const data = await resp.json();
       
-      // catData could be nested or flat
-      const values = catData.values || catData;
-      if (typeof values === 'object' && values !== null) {
-        for (const [val, countData] of Object.entries(values)) {
-          let count;
-          if (typeof countData === 'number') {
-            count = countData;
-          } else if (typeof countData === 'object' && countData !== null) {
-            count = countData.count || countData.value || countData.total || 0;
-          } else {
-            count = parseInt(countData) || 0;
+      console.log("Raw trait API response from " + url + ":", JSON.stringify(data).substring(0, 3000));
+      
+      // OpenSea traits endpoint returns { categories: {type info}, counts: {actual data} }
+      const categories = data.counts || data.categories || data.traits || (data.collection && data.collection.traits) || data;
+      
+      if (typeof categories !== 'object' || categories === null) continue;
+      
+      let traitCount = 0;
+      for (const [catName, catData] of Object.entries(categories)) {
+        const normalizedCat = normalizeCatName(catName);
+        if (!normalizedCat) continue;
+        traitRarity[normalizedCat] = {};
+        
+        const values = catData.values || catData;
+        if (typeof values === 'object' && values !== null) {
+          for (const [val, countData] of Object.entries(values)) {
+            let count;
+            if (typeof countData === 'number') count = countData;
+            else if (typeof countData === 'object' && countData !== null) count = countData.count || countData.value || countData.total || 0;
+            else count = parseInt(countData) || 0;
+            
+            if (count > 10000) { console.warn(`Bad supply for ${normalizedCat}/${val}: ${count} — capping`); count = 10000; }
+            if (count <= 0) count = 1;
+            
+            traitRarity[normalizedCat][val] = count;
+            traitCount++;
           }
-          
-          // SANITY CHECK: collection is 10,000 items — any count > 10000 is bad data
-          if (count > 10000) {
-            console.warn(`Bad supply data for ${normalizedCat}/${val}: ${count} — capping at 10000`);
-            count = 10000;
-          }
-          if (count <= 0) count = 1; // avoid zero
-          
-          traitRarity[normalizedCat][val] = count;
         }
       }
+      
+      if (traitCount > 0) {
+        traitRarityLoaded = true;
+        console.log("Trait rarity loaded (sanitized) from " + url + ":", traitRarity);
+        return;
+      }
+    } catch (err) {
+      console.warn(`Trait API ${url} error:`, err.message);
     }
-    
-    traitRarityLoaded = true;
-    console.log("Trait rarity loaded (sanitized):", traitRarity);
-  } catch (err) {
-    console.warn("Could not fetch trait rarity from collection API:", err.message);
-    // Fall back: build rarity from roster data
-    buildRarityFromRoster();
   }
+  
+  console.warn("All trait API endpoints failed — will build rarity from roster data");
+  buildRarityFromRoster();
 }
 
 function normalizeCatName(name) {
@@ -572,6 +578,16 @@ function parseTraits(data) {
   for (const t of traits) {
     const type = t.trait_type || t.type || "";
     const value = t.value;
+    const traitCount = t.trait_count || t.count || null;
+    
+    // Extract supply counts into traitRarity if available
+    if (traitCount && typeof traitCount === 'number' && traitCount <= 10000 && traitCount > 0) {
+      const normalizedCat = normalizeCatName(type);
+      if (normalizedCat && String(value) !== "Yes" && String(value) !== "No") {
+        if (!traitRarity[normalizedCat]) traitRarity[normalizedCat] = {};
+        traitRarity[normalizedCat][String(value)] = traitCount;
+      }
+    }
     
     const typeUpper = type.toUpperCase().trim();
     
@@ -752,7 +768,7 @@ function simulateMutation() {
   const traitSet = targetCommand === "ATTACK" ? ATTACK_TRAITS : targetCommand === "GATHER" ? GATHER_TRAITS : DEFEND_TRAITS;
   let cmdMatches = 0;
   const allVals = CATEGORICAL.map(f => mutation[f]).filter(Boolean);
-  if (mutation["Cracks"]) allVals.push("Cracks");
+  // NOTE: Binary Cracks (Yes/No) is NOT the same as categorical "Cracks" trait — do NOT add binary here
   const matched = new Set();
   for (const v of allVals) {
     if (traitSet.includes(v) && !matched.has(v)) { cmdMatches++; matched.add(v); }
@@ -933,7 +949,7 @@ function renderRoster() {
     const tierColor = tier === "ULTRA RARE" ? "var(--gold)" : tier === "RARE" ? "var(--purple)" : tier === "UNCOMMON" ? "var(--green)" : "var(--dim)";
     
     const allVals = CATEGORICAL.map(field => f.traits[field]).filter(Boolean);
-    if (f.traits["Cracks"]) allVals.push("Cracks");
+    // Binary Cracks is NOT a command trait — only categorical "Cracks" in Extra/Extra2 counts
     
     const atkCount = allVals.filter(v => ATTACK_TRAITS.includes(v)).length;
     const gthCount = allVals.filter(v => GATHER_TRAITS.includes(v)).length;
@@ -973,7 +989,7 @@ function scoreBurnGroup(trio, cmd) {
   
   const traitSet = cmd === "ATTACK" ? ATTACK_TRAITS : cmd === "GATHER" ? GATHER_TRAITS : DEFEND_TRAITS;
   const allVals = CATEGORICAL.map(f => mutation[f]).filter(Boolean);
-  if (mutation["Cracks"]) allVals.push("Cracks");
+  // Binary Cracks is NOT a command trait
   
   let cmdMatches = 0;
   const matched = new Set();
